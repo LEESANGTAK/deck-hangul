@@ -5,9 +5,28 @@ import {FaLanguage} from "react-icons/fa";
 import {CompositionRequest, UIComposition,useUIComposition} from "./Composition";
 
 type Box=[number,number,number,number,string];
-type State={ready:boolean,busy:boolean,message:string,gst:boolean};
+type State={version:string,auto:boolean,checking:boolean,updated:boolean,update:string,ready:boolean,busy:boolean,message:string,gst:boolean};
 const status=callable<[],State>("status"), install=callable<[],State>("install");
 const scan=callable<[string,boolean],{boxes?:Box[],error?:string}>("scan");
+const checkUpdate=callable<[boolean],boolean>("check_update");
+const applyUpdate=callable<[],boolean>("apply_update");
+const setAuto=callable<[boolean],State>("set_auto");
+let updateBusy=false, due=0, mounted=false;
+function idle(){return mounted&&!active&&!busy&&!Router.MainRunningApp?.appid}
+async function update(manual=false){
+ if(updateBusy||!idle()||(!manual&&Date.now()<due))return;
+ updateBusy=true;
+ try{
+  const s=await status();
+  if(s.updated||s.busy||(!manual&&!s.auto))return;
+  due=Date.now()+60*60*1000;
+  if(await checkUpdate(manual)){
+   if(idle())await applyUpdate();
+   else due=0;
+  }
+ }catch(e){console.warn("Deck Hangul update",e)}
+ finally{updateBusy=false}
+}
 const stop=callable("stop");
 let active=false, bottom=false, chinese=false, busy=false, delay=2, next=0, generation=0;
 let boxes:Box[]=[],hidden=false,notice="",game="";
@@ -82,14 +101,24 @@ function Panel(){
  {btn("갱신 대기 · "+delay+"초",()=>{delay=delay===4?1:delay*2;redraw()})}
  </>}
  </>}
+ {s&&<>
+ <PanelSectionRow><div style={{fontSize:14,color:"#aadce9",overflowWrap:"anywhere"}}>v{s.version} · {s.update||"게임 종료 후 업데이트 확인"}</div></PanelSectionRow>
+ {!s.updated&&<>
+ {btn("자동 업데이트 · "+(s.auto?"켜짐":"꺼짐"),()=>{setAuto(!s.auto).then(v=>{set(v);due=0}).catch(e=>error(String(e)))})}
+ {!s.checking&&!s.busy&&idle()&&btn("지금 업데이트 확인",()=>{void update(true)})}
+ </>}
+ </>}
  </PanelSection>
 }
 export default definePlugin(()=>{
+ mounted=true;due=0;
+ const updates=window.setInterval(()=>void update(),60000);
+ const startup=window.setTimeout(()=>void update(),10000);
  const listener=addEventListener("dh_frame",()=>{hidden=menu();redraw()});
  routerHook.addGlobalComponent("DeckHangulHud",()=> <Hud/>);
  const timer=window.setInterval(tick,200);
  return {name:"Deck Hangul",titleView:<div className={staticClasses.Title}>Deck Hangul</div>,
  icon:<FaLanguage/>,content:<Panel/>,onDismount(){
- window.clearInterval(timer);removeEventListener("dh_frame",listener);halt();routerHook.removeGlobalComponent("DeckHangulHud")
+ mounted=false;window.clearTimeout(startup);window.clearInterval(updates);window.clearInterval(timer);removeEventListener("dh_frame",listener);halt();routerHook.removeGlobalComponent("DeckHangulHud")
  }}
 });

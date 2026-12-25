@@ -12,7 +12,7 @@
 https://is.gd/deckko
 ```
 
-설치 후 **Deck Hangul → 무료 엔진 설치**를 누르세요. 첫 설치에는 인터넷 연결이 필요합니다. 업데이트할 때도 같은 주소로 다시 설치하세요. 설치된 플러그인이 자동으로 업데이트되지는 않습니다.
+설치 후 **Deck Hangul → 무료 엔진 설치**를 누르세요. 첫 설치에는 인터넷 연결이 필요합니다. v0.3.0부터 자동 업데이트가 기본으로 켜져 있습니다.
 
 
 | 환경 | 사용 안내 |
@@ -21,6 +21,17 @@ https://is.gd/deckko
 | Windows 또는 SteamOS 데스크톱 X11 | [데스크톱 앱 설치법](DeckHangul/README.md) |
 
 단축 주소가 열리지 않으면 [GitHub 고정 ZIP 주소](https://raw.githubusercontent.com/LEESANGTAK/deck-hangul/install/deck.zip)를 사용하세요. GitHub의 자동 생성 소스 압축 파일에는 빌드 결과물이 없습니다.
+
+## 자동 업데이트
+
+v0.2.0 사용자는 게임을 종료하고 Decky의 **Install Plugin from URL**에 https://is.gd/deckko 를 한 번 다시 입력하세요. 설치 후 Deck Hangul 메뉴에 v0.3.0 이상이 표시되는지 확인하세요.
+
+- 기본값은 켜짐입니다. 시작 10초 후부터 게임이 없는 동안 한 시간마다 GitHub의 새 릴리스를 확인합니다. 게임이나 엔진 설치가 진행 중이면 다음 확인으로 미룹니다.
+- 시험판을 포함해 vX.Y.Z 형식의 더 높은 버전을 받습니다. 검사에 통과한 실행 파일은 자동 설치되며 다음 스팀덱 재시작 때 새 버전이 로드됩니다. 기기를 자동으로 재시작하지 않습니다.
+- 메뉴에서 **자동 업데이트**를 끄거나 게임을 종료한 뒤 **지금 업데이트 확인**을 누를 수 있습니다. 오프라인에서도 설치된 번역 엔진은 계속 사용할 수 있습니다. 업데이트 확인 시 GitHub에 화면이나 번역 내용을 전송하지 않습니다.
+- 실제 실행 버전은 Deck Hangul 메뉴에서 확인하세요. Decky 관리 목록은 처음 설치한 패키지 버전을 표시할 수 있습니다.
+- GitHub 릴리스의 SHA-256, 패키지 이름과 버전을 검사합니다. 파일 쓰기 실패 시 기존 실행 파일 복구를 시도합니다. 설치 권한이 없거나 기본 로더 또는 plugin.json이 바뀌면 같은 URL로 다시 설치하세요.
+- 실기기 검증 전입니다. 자동 업데이트는 Deck Hangul에만 적용됩니다.
 
 ## 검증 범위
 
@@ -35,6 +46,7 @@ cd DeckHangulDecky
 npm ci
 npm run build
 python package_decky.py
+python test_update.py
 ```
 
 ZIP은 저장소 루트에 생성됩니다. 모델, 가상 환경, 빌드 산출물은 Git에서 제외합니다.
