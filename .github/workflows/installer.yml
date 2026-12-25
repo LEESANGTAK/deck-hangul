@@ -1,0 +1,56 @@
+name: Refresh Decky installer
+on:
+  release:
+    types: [published, edited, released, deleted, unpublished]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: decky-installer
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the newest release and update install/deck.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, hashlib, io, json, os, re, subprocess, zipfile
+          repo = 'repos/' + os.environ['GITHUB_REPOSITORY']
+          def api(path, *args, body=None):
+              return subprocess.check_output(
+                  ['gh', 'api', repo + path, *args],
+                  input=json.dumps(body).encode() if body else None)
+          pages = json.loads(api('/releases?per_page=100', '--paginate', '--slurp'))
+          releases = [r for page in pages for r in page if not r['draft']
+                      and re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', r['tag_name'])]
+          latest = max(releases, key=lambda r: tuple(map(int, r['tag_name'][1:].split('.'))))
+          version = latest['tag_name'][1:]
+          asset_name = f'DeckHangul-Decky-{version}.zip'
+          asset = next(a for a in latest['assets'] if a['name'] == asset_name and a['state'] == 'uploaded')
+          data = api('/releases/assets/' + str(asset['id']), '-H', 'Accept: application/octet-stream')
+          if 'sha256:' + hashlib.sha256(data).hexdigest() != asset['digest']:
+              raise ValueError('Release digest mismatch')
+          with zipfile.ZipFile(io.BytesIO(data)) as archive:
+              for name in archive.namelist():
+                  if not name.startswith('Deck Hangul/') or '..' in name.split('/') or chr(92) in name:
+                      raise ValueError('Invalid plugin path')
+              if archive.testzip() or not all(archive.getinfo('Deck Hangul/' + f).file_size
+                                              for f in ('main.py', 'dist/index.js')):
+                  raise ValueError('Invalid installer')
+              if json.loads(archive.read('Deck Hangul/package.json'))['version'] != version:
+                  raise ValueError('Incorrect package version')
+              if json.loads(archive.read('Deck Hangul/plugin.json'))['name'] != 'Deck Hangul':
+                  raise ValueError('Unexpected plugin name')
+          old = json.loads(api('/contents/deck.zip?ref=install'))
+          print('Verified', asset_name, asset['digest'])
+          if old['sha'] != hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest():
+              api('/contents/deck.zip', '--method', 'PUT', '--input', '-', body={
+                  'branch': 'install', 'sha': old['sha'], 'message': 'Serve Deck Hangul ' + version,
+                  'content': base64.b64encode(data).decode()})
+              print('Updated deck.zip')
+          else:
+              print('Already current')
