@@ -4,6 +4,17 @@
 
 ## 설치
 
+### Decky URL로 설치하기
+
+게임 모드에서 **··· → Decky → 설정 → General → Developer Mode**를 켜고 **Developer → Install Plugin from URL**을 선택하세요. 아래 주소를 붙여 넣고 설치를 확인합니다.
+
+```text
+https://github.com/LEESANGTAK/deck-hangul/releases/download/v0.2.0/DeckHangul-Decky-0.2.0.zip
+```
+
+설치 후 **Deck Hangul → 무료 엔진 설치**를 누르세요. 첫 설치에는 인터넷 연결이 필요합니다. v0.2.0은 스팀덱 실기기 검증 전인 시험판입니다.
+
+
 | 환경 | 사용 안내 |
 | --- | --- |
 | Steam Deck OLED 게임 모드 | [Decky 플러그인 설치법](DeckHangulDecky/README.md) · [설치용 ZIP](https://github.com/LEESANGTAK/deck-hangul/releases/download/v0.2.0/DeckHangul-Decky-0.2.0.zip) |
