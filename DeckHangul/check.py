@@ -1,0 +1,21 @@
+from app import *
+import cv2
+app=QApplication([])
+panel=Panel()
+engine=Engine()
+frame=np.full((320,900,3),(60,46,32),np.uint8)
+for i,line in enumerate(['Where is the nearest town?', 'Accept', 'Decline']):
+    cv2.putText(frame,line,(40,90+i*85),0,1.35,(255,255,255),2,cv2.LINE_AA)
+out=engine.process(frame,'eng_Latn')
+print(out)
+assert len(out)==3 and out==engine.process(frame,'eng_Latn')
+assert '수락' in str(out) and '거절' in str(out)
+assert not engine.process(frame*0,'eng_Latn')
+img=QImage(frame.data,900,320,2700,QImage.Format_BGR888).copy()
+p=QPainter(img)
+paint(p,[(QRect(*map(int,r)),t) for r,t in out])
+p.end()
+assert img.save('test.png')
+panel.toggle()
+panel.toggle()
+assert not panel.active and panel.layer.isHidden()
