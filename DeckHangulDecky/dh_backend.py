@@ -58,7 +58,7 @@ class Plugin:
         try:
             self.apply_files(files)
             self.updated=True
-            self.update_message=f"v{version} 설치 완료 · 다음 스팀덱 재시작 시 적용"
+            self.update_message=f"v{version} 설치 완료 · 게임이 종료되면 플러그인을 다시 로드합니다"
             return True
         except Exception as e:
             self.update_message="설치 실패 · "+str(e)[:90]

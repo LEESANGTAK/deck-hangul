@@ -13,16 +13,42 @@ const applyUpdate=callable<[],boolean>("apply_update");
 const setAuto=callable<[boolean],State>("set_auto");
 let updateBusy=false, due=0, mounted=false;
 function idle(){return mounted&&!active&&!busy&&!Router.MainRunningApp?.appid}
+let reloadPending=false, reloadSent=false, reloadHint="", reloadTimeout=0;
+function reloadIfIdle(){
+ if(!reloadPending||reloadSent||!idle())return;
+ reloadSent=true;
+ reloadHint="업데이트 설치 완료 · Deck Hangul 다시 로드 중";
+ redraw();
+ const fallback=()=>{
+  if(!mounted)return;
+  window.clearTimeout(reloadTimeout);
+  reloadHint="설치 완료 · Decky 설정 → 플러그인 → Deck Hangul → 다시 로드를 선택하세요.";
+  redraw();
+ };
+ // Decky's plugin list uses this internal route. Its reply only acknowledges queuing.
+ try{
+  const backend=(window as any).DeckyBackend;
+  if(typeof backend?.callable!=="function"){fallback();return}
+  reloadTimeout=window.setTimeout(fallback,20000);
+  void Promise.resolve(backend.callable("loader/reload_plugin")("Deck Hangul")).catch(fallback);
+ }catch{fallback()}
+}
 async function update(manual=false){
+ if(reloadPending){reloadIfIdle();return}
  if(updateBusy||!idle()||(!manual&&Date.now()<due))return;
  updateBusy=true;
  try{
   const s=await status();
-  if(s.updated||s.busy||(!manual&&!s.auto))return;
+  if(!mounted||s.busy)return;
+  if(s.updated){reloadPending=true;reloadIfIdle();return}
+  if(!manual&&!s.auto)return;
   due=Date.now()+60*60*1000;
   if(await checkUpdate(manual)){
-   if(idle())await applyUpdate();
-   else due=0;
+   if(!idle()){due=0;return}
+   if(await applyUpdate()){
+    reloadPending=true;
+    reloadIfIdle();
+   }
   }
  }catch(e){console.warn("Deck Hangul update",e)}
  finally{updateBusy=false}
@@ -111,7 +137,7 @@ function Panel(){
  </>}
  </>}
  {s&&<>
- <PanelSectionRow><div style={{fontSize:14,color:"#aadce9",overflowWrap:"anywhere"}}>v{s.version} · {s.update||"게임 종료 후 업데이트 확인"}</div></PanelSectionRow>
+ <PanelSectionRow><div style={{fontSize:14,color:"#aadce9",overflowWrap:"anywhere"}}>v{s.version} · {reloadHint||s.update||"게임 종료 후 업데이트 확인"}</div></PanelSectionRow>
  {!s.updated&&<>
  {btn("자동 업데이트 · "+(s.auto?"켜짐":"꺼짐"),()=>{setAuto(!s.auto).then(v=>{set(v);due=0}).catch(e=>error(String(e)))})}
  {!s.checking&&!s.busy&&idle()&&btn("지금 업데이트 확인",()=>{void update(true)})}
@@ -120,7 +146,7 @@ function Panel(){
  </PanelSection>
 }
 export default definePlugin(()=>{
- mounted=true;due=0;
+ mounted=true;due=0;reloadSent=false;reloadPending=false;reloadHint="";
  const updates=window.setInterval(()=>void update(),60000);
  const startup=window.setTimeout(()=>void update(),10000);
  const listener=addEventListener("dh_frame",()=>{hidden=menu();redraw()});
@@ -128,6 +154,8 @@ export default definePlugin(()=>{
  const timer=window.setInterval(tick,200);
  return {name:"Deck Hangul",titleView:<div className={staticClasses.Title}>Deck Hangul</div>,
  icon:<FaLanguage/>,content:<Panel/>,onDismount(){
- mounted=false;window.clearTimeout(startup);window.clearInterval(updates);window.clearInterval(timer);removeEventListener("dh_frame",listener);halt();routerHook.removeGlobalComponent("DeckHangulHud")
+ mounted=false;window.clearTimeout(reloadTimeout);window.clearTimeout(startup);window.clearInterval(updates);window.clearInterval(timer);removeEventListener("dh_frame",listener);
+ if(!reloadSent)halt();
+ routerHook.removeGlobalComponent("DeckHangulHud")
  }}
 });
