@@ -5,7 +5,7 @@ import {FaLanguage} from "react-icons/fa";
 import {CompositionRequest, UIComposition,useUIComposition} from "./Composition";
 
 type Box=[number,number,number,number,string];
-type State={version:string,auto:boolean,checking:boolean,updated:boolean,update:string,ready:boolean,busy:boolean,message:string,gst:boolean};
+type State={ja:boolean,version:string,auto:boolean,checking:boolean,updated:boolean,update:string,ready:boolean,busy:boolean,message:string,gst:boolean};
 const status=callable<[],State>("status"), install=callable<[],State>("install");
 const scan=callable<[string,boolean],{boxes?:Box[],error?:string}>("scan");
 const checkUpdate=callable<[boolean],boolean>("check_update");
@@ -27,8 +27,10 @@ async function update(manual=false){
  }catch(e){console.warn("Deck Hangul update",e)}
  finally{updateBusy=false}
 }
+const prepareJapanese=callable<[],State>("prepare_japanese");
+const languages=[["eng_Latn","영어"],["jpn_Jpan","일본어"],["zho_Hans","중국어 간체"]];
 const stop=callable("stop");
-let active=false, bottom=false, chinese=false, busy=false, delay=2, next=0, generation=0;
+let active=false, bottom=false, language=0, busy=false, delay=2, next=0, generation=0;
 let boxes:Box[]=[],hidden=false,notice="",game="";
 const listeners=new Set<()=>void>();
 function redraw(){listeners.forEach(fn=>fn())}
@@ -53,7 +55,7 @@ async function tick(){
  try{
   await new Promise(r=>setTimeout(r,130));
   if(token!==generation||menu())return;
-  const out=await scan(chinese?"zho_Hans":"eng_Latn",bottom);
+  const out=await scan(languages[language][0],bottom);
   if(token!==generation)return;
   if(out.error){halt(out.error);return}
   boxes=out.boxes||[];notice="최근 인식 "+boxes.length+"줄";
@@ -86,17 +88,24 @@ function Panel(){
  const btn=(text:string,action:()=>void)=><PanelSectionRow><ButtonItem layout="below" onClick={action}>{text}</ButtonItem></PanelSectionRow>;
  return <PanelSection title="한국어 화면 번역">
  <PanelSectionRow><div style={{fontSize:14,lineHeight:1.5,overflowWrap:"anywhere",color:"#aadce9"}}>
- {err||(!s?"엔진 확인 중":!s.gst?"GStreamer 실행 도구 없음":!useUIComposition?"Steam 오버레이 연동 실패":!s.ready?s.message||"첫 설치는 인터넷 연결이 필요합니다.":notice||"오프라인 엔진 준비 완료")}</div></PanelSectionRow>
+ {err||(!s?"엔진 확인 중":!s.gst?"GStreamer 실행 도구 없음":!useUIComposition?"Steam 오버레이 연동 실패":!s.ready||s.busy?s.message||"첫 설치는 인터넷 연결이 필요합니다.":notice||"오프라인 엔진 준비 완료")}</div></PanelSectionRow>
  {s&&!s.ready&&!s.busy&&s.gst&&btn("무료 엔진 설치",()=>{install().then(set).catch(e=>error(String(e)))})}
  {s?.ready&&s.gst&&typeof useUIComposition==="function"&&<>
- {btn(active?"번역 중지":"번역 시작",()=>{
+ {language===1&&!s.ja&&!s.busy&&<>
+ <PanelSectionRow>{s.message.includes("실패")?s.message:"일본어 인식 모델이 필요합니다."}</PanelSectionRow>
+ {btn("일본어 모델 받기 · 9.8 MB",()=>{prepareJapanese().then(set).catch(e=>error(String(e)))})}
+ </>}
+ {!s.busy&&(language!==1||s.ja)&&btn(active?"번역 중지":"번역 시작",()=>{
  if(active){halt();return}
  game=String(Router.MainRunningApp?.appid??"");
  if(!game){notice="먼저 게임을 실행하세요";redraw();return}
  active=true;hidden=true;notice="메뉴를 닫으면 번역합니다";next=Date.now()+1200;redraw()
  })}
  {!active&&<>
- {btn(chinese?"중국어 간체 → 한국어":"영어 → 한국어",()=>{chinese=!chinese;redraw()})}
+ {btn(languages[language][1]+" → 한국어",()=>{
+    language=(language+1)%languages.length;notice="";redraw();
+    if(language===1&&!s.ja&&!s.busy)prepareJapanese().then(set).catch(e=>error(String(e)));
+ })}
  {btn(bottom?"범위 · 하단 40%":"범위 · 화면 전체",()=>{bottom=!bottom;redraw()})}
  {btn("갱신 대기 · "+delay+"초",()=>{delay=delay===4?1:delay*2;redraw()})}
  </>}

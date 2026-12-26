@@ -1,6 +1,6 @@
 # Deck Hangul
 
-게임 화면에서 영어와 중국어 간체를 인식하고 원문 위치에 한국어 번역을 표시하는 실험용 프로젝트입니다. 초기 설치 후에는 RapidOCR과 NLLB 모델이 기기에서 실행됩니다.
+Decky에서 영어, 일본어와 중국어 간체를 인식하고 원문 위치에 한국어 번역을 표시하는 실험용 프로젝트입니다. 초기 설치 후에는 RapidOCR과 NLLB 모델이 기기에서 실행됩니다.
 
 ## 설치
 
@@ -21,6 +21,10 @@ https://is.gd/deckko
 | Windows 또는 SteamOS 데스크톱 X11 | [데스크톱 앱 설치법](DeckHangul/README.md) |
 
 단축 주소가 열리지 않으면 [GitHub 고정 ZIP 주소](https://raw.githubusercontent.com/LEESANGTAK/deck-hangul/install/deck.zip)를 사용하세요. GitHub의 자동 생성 소스 압축 파일에는 빌드 결과물이 없습니다.
+
+## 일본어 → 한국어
+
+Decky 플러그인 v0.4.0부터 가로쓰기 일본어 대사와 메뉴를 지원합니다. 번역을 중지하고 언어 버튼을 눌러 **일본어 → 한국어**를 선택하세요. 영어, 일본어, 중국어 간체 순서로 전환됩니다. 일본어 최초 선택 시 ModelScope에서 [RapidOCR 일본어 PP-OCRv4 모델](https://www.modelscope.cn/models/RapidAI/RapidOCR)을 약 9.8MB 내려받고 SHA-256을 확인합니다. 이후에는 인터넷 연결 없이 번역할 수 있습니다. 실패하면 **일본어 모델 받기**로 재시도하세요. 세로쓰기, 후리가나, 장식 글꼴은 인식이 불안정할 수 있습니다.
 
 ## 자동 업데이트
 

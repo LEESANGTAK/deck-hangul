@@ -71,7 +71,7 @@ class Plugin:
         DATA.mkdir(exist_ok=True,parents=True)
 
     async def status(self):
-        return dict(version=VERSION,auto=not self.disabled.exists(),checking=self.checking,updated=self.updated,update=self.update_message,ready=READY.exists() and PY.exists(),busy=self.setup is not None,
+        return dict(ja=(DATA/"model/japan_PP-OCRv4_rec_mobile.onnx").is_file(),version=VERSION,auto=not self.disabled.exists(),checking=self.checking,updated=self.updated,update=self.update_message,ready=READY.exists() and PY.exists(),busy=self.setup is not None,
                     message=self.progress, gst=bool(shutil.which('gst-launch-1.0',path=environment()['PATH']) or Path('/usr/bin/python3').exists()))
 
     async def install(self):
@@ -80,11 +80,18 @@ class Plugin:
             self.setup=asyncio.create_task(self._install())
         return await self.status()
 
-    async def _install(self):
+    async def prepare_japanese(self):
+        if READY.exists() and PY.exists() and not self.setup and not self.worker:
+            self.progress="일본어 인식 모델 받는 중 · 9.8 MB"
+            self.setup=asyncio.create_task(self._install(japanese=True))
+        return await self.status()
+
+    async def _install(self, japanese=False):
         p=None
         try:
             if os.getuid()==0: raise RuntimeError('일반 사용자 권한으로 설치하세요')
-            p=await asyncio.create_subprocess_exec('/bin/bash',str(ROOT/'install.sh'),cwd=DATA,
+            cmd=[str(PY),str(ROOT/"setup_model.py"),"--japanese"] if japanese else ["/bin/bash",str(ROOT/"install.sh")]
+            p=await asyncio.create_subprocess_exec(*cmd,cwd=DATA,
                 env=environment(),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT,start_new_session=True)
             async for line in p.stdout:
                 if line.strip(): self.progress=line.decode(errors='replace').strip()[-190:]
@@ -108,7 +115,7 @@ class Plugin:
             await p.wait()
 
     async def scan(self,lang,bottom):
-        if lang not in ('eng_Latn','zho_Hans') or not READY.exists() or self.setup:
+        if lang not in ('eng_Latn','zho_Hans','jpn_Jpan') or not READY.exists() or self.setup:
             return {'error':'엔진 설치를 확인하세요'}
         try:
             if not self.worker or self.worker.returncode is not None:

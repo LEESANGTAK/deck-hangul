@@ -15,7 +15,29 @@ def valid(p, digest):
             return hashlib.sha1(f'blob {p.stat().st_size}\0'.encode()+f.read()).hexdigest()==digest
         return hashlib.file_digest(f,'sha256').hexdigest()==digest
 
+JAPANESE = Path("model/japan_PP-OCRv4_rec_mobile.onnx")
+JA_SHA = "e1075a67dba758ecfc7ebc78a10ae61c95ac8fb66a9c86fab5541e33f085cb7a"
+JA_URL = "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv4/rec/" + JAPANESE.name
+
+def prepare_japanese():
+    if valid(JAPANESE, JA_SHA):
+        return
+    JAPANESE.parent.mkdir(exist_ok=True)
+    tmp = JAPANESE.with_suffix(".part")
+    try:
+        with urllib.request.urlopen(JA_URL, timeout=60) as response, tmp.open("wb") as out:
+            out.write(response.read(9753336))
+        if not valid(tmp, JA_SHA):
+            raise ValueError("Japanese OCR checksum mismatch")
+        tmp.replace(JAPANESE)
+    finally:
+        tmp.unlink(missing_ok=True)
+
 if __name__=='__main__':
+    import sys
+    if sys.argv[1:] == ["--japanese"]:
+        prepare_japanese()
+        sys.exit(0)
     Path('model').mkdir(exist_ok=True)
     for name,digest in files.items():
         p=Path('model')/name
